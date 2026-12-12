@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css?family=Google+Sans%7CNoto+Sans" rel="stylesheet">
   <link rel="stylesheet" href="static/css/bulma.min.css">
   <link rel="stylesheet" href="static/css/index.css">
-  <link rel="stylesheet" href="static/css/project.css?v=20261123-instant">
+  <link rel="stylesheet" href="static/css/project.css?v=20261212-results">
   <script defer src="static/js/fontawesome.all.min.js"></script>
   <script defer src="static/js/project.js?v=20261125-leanvla"></script>
 </head>
@@ -83,8 +83,8 @@
           <h2 class="title is-3">Abstract</h2>
           <div class="content has-text-justified">
             <p>Vision-language-action (VLA) policies are computationally demanding, and short-horizon prediction accuracy does not establish sustained closed-loop performance on edge hardware.</p>
-            <p>We present LeanVLA, an embedded driving framework that jointly investigates efficient trajectory generation and sustained closed-loop driving performance. Building on a pretrained driving VLA architecture, LeanVLA adapts visual context to four surround-view cameras and a platform-scaled bird&#x27;s-eye-view geometry. The trajectory predictor combines autoregressive motion primitive generation with language-conditioned flow-based residual refinement. The compact motion primitive prediction reduces the overhead of autoregressive decoding while continuous refinement from the flow residuals mitigates quantization errors from a finite motion primitive vocabulary.</p>
-            <p>We also introduce a reproducible benchmark spanning simulation and physical hardware. This benchmark contains multi-stage navigation tasks, traffic controls, and drivable area constraints. A shared recovery-assisted protocol measures behavioral violations and the dependence on expert intervention over extended rollouts. Experiments conducted on the QCar2 platform with an onboard NVIDIA AGX Orin reveal that the LeanVLA policy reduces end-to-end inference latency from 11.46 s to 4.22 s, a 2.71× speedup over OpenDriveVLA. These results highlight the computational benefits of compact trajectory representations and establish a common framework for assessing their trade-offs with sustained driving performance.</p>
+            <p>We present LeanVLA, an embedded driving framework that jointly investigates efficient trajectory generation and sustained closed-loop driving performance. Building on a pretrained driving VLA architecture, LeanVLA adapts visual context to four surround-view cameras and a platform-scaled bird&#x27;s-eye-view geometry. The trajectory predictor combines autoregressive motion primitive generation with language-conditioned flow-based residual refinement. The compact motion primitive prediction reduces the overhead of autoregressive decoding, while continuous refinement from the flow residuals mitigates quantization errors from a finite motion primitive vocabulary.</p>
+            <p>We also introduce a reproducible benchmark spanning simulation and physical hardware. This benchmark contains multi-stage navigation tasks, traffic controls, and drivable area constraints. A shared recovery-assisted protocol measures behavioral violations and the dependence on expert intervention over extended rollouts. Experiments conducted on an onboard NVIDIA AGX Orin reveal that LeanVLA-Hybrid reduces mean inference latency from 6.83 to 2.60 s, a 2.63× speedup over OpenDriveVLA. Both LeanVLA variants complete all 18 recovery-assisted hardware trials, compared with 9/18 for OpenDriveVLA. These results highlight the computational benefits of compact trajectory representations and establish a common framework for assessing their trade-offs with sustained driving performance.</p>
           </div>
         </div>
       </div>
@@ -130,29 +130,41 @@
         </table>
       </div>
       <div class="content">
-        <p>All methods use the same training examples, including expert recovery demonstrations. The simulation and hardware training sets contain 19,733 and 9,197 retained samples, respectively. Models receive four epochs of simulation fine-tuning followed by four epochs of hardware fine-tuning.</p>
+        <p>Relative to OpenDriveVLA, LeanVLA-Hybrid reduces final displacement error by 20.1% in simulation and 17.2% on hardware.</p>
+        <p>All methods use the same training examples, including expert recovery demonstrations. The simulation and hardware training sets contain 19,733 and 9,197 retained samples, respectively. Models receive four epochs of simulation fine-tuning followed by four epochs of hardware adaptation. The two LeanVLA variants are trained separately. Simulation evaluations use the checkpoint before hardware adaptation; hardware evaluations use the adapted checkpoint.</p>
         <p>Open-loop evaluations and simulation rollouts run on an NVIDIA RTX A6000; closed-loop hardware deployment uses the QCar2’s onboard NVIDIA AGX Orin.</p>
       </div>
 
-      <h3 class="title is-4">Recovery-assisted closed-loop evaluation</h3>
-      <p class="table-intro">Mean per-rollout measurements across six held-out routes and three traffic seeds in the held-out traffic configuration. Lower is better for all metrics; best values are <strong>bold</strong> and second-best values are <u>underlined</u>.</p>
-      <div class="table-container" tabindex="0" role="region" aria-label="Closed-loop benchmark comparison; scroll horizontally to view all metrics">
-        <table class="table is-fullwidth paper-table benchmark-table">
-          <caption>Recovery-assisted closed-loop evaluation in simulation and on hardware.</caption>
+      <h3 class="title is-4" id="closed-loop-evaluation">Recovery-assisted closed-loop evaluation</h3>
+      <p class="table-intro">Each method is evaluated over 18 rollouts per domain: six held-out routes across three traffic seeds. Completion is completed/attempted rollouts; other entries are mean ± sample standard deviation over all attempts, including timeouts. Higher completion and lower values in the remaining columns are better. Best means among methods completing all rollouts are <strong>bold</strong>.</p>
+      <p class="table-scroll-hint">Swipe or scroll horizontally to see all metrics.</p>
+      <div class="table-container" tabindex="0" role="region" aria-label="Table III: closed-loop benchmark comparison; scroll horizontally to view all metrics">
+        <table class="table is-fullwidth paper-table benchmark-table" aria-describedby="closed-loop-metrics-note">
+          <caption>Table III. Recovery-assisted driving.</caption>
           <thead>
-            <tr><th rowspan="2" scope="col">Method</th><th colspan="4" scope="colgroup">Simulation</th><th colspan="4" scope="colgroup">Hardware</th></tr>
-            <tr><th scope="col">Traffic<br>violations</th><th scope="col">Off-road<br>duration (s)</th><th scope="col">Task<br>violations</th><th scope="col">Recovery<br>duration (s)</th><th scope="col">Traffic<br>violations</th><th scope="col">Off-road<br>duration (s)</th><th scope="col">Task<br>violations</th><th scope="col">Recovery<br>duration (s)</th></tr>
+            <tr><th scope="col">Method</th><th scope="col">Completed<br>(n/N) ↑</th><th scope="col">Elapsed<br>(s) ↓</th><th scope="col">Traffic<br>violations ↓</th><th scope="col">Task<br>violations ↓</th><th scope="col">Off-road<br>(s) ↓</th><th scope="col">Recovery<br>(%) ↓</th><th scope="col">Interventions<br>↓</th></tr>
           </thead>
-          <tbody>
-            <tr><th scope="row">OpenDriveVLA</th><td><u>3.72</u></td><td>16.6</td><td><strong>1.33</strong></td><td><u>31.1</u></td><td><u>0.889</u></td><td><strong>17.0</strong></td><td>1.22</td><td><u>34.5</u></td></tr>
-            <tr><th scope="row">DriveVLA-W0</th><td>4.06</td><td><strong>7.06</strong></td><td>2.61</td><td>31.8</td><td>1.056</td><td>18.1</td><td><u>0.76</u></td><td>36.7</td></tr>
-            <tr><th scope="row"><strong>LeanVLA-Hybrid</strong></th><td><strong>3.61</strong></td><td><u>7.15</u></td><td><u>2.44</u></td><td><strong>27.1</strong></td><td><strong>0.667</strong></td><td><u>17.9</u></td><td><strong>0.50</strong></td><td><strong>18.6</strong></td></tr>
+          <tbody data-domain="simulation">
+            <tr class="domain-heading"><th colspan="8" scope="rowgroup">Simulation</th></tr>
+            <tr><th scope="row">OpenDriveVLA</th><td>18/18</td><td>149<span class="metric-sd"> ± 127</span></td><td>3.72<span class="metric-sd"> ± 2.27</span></td><td><strong>1.33</strong><span class="metric-sd"> ± 1.24</span></td><td>16.6<span class="metric-sd"> ± 15.5</span></td><td><strong>24.7</strong><span class="metric-sd"> ± 9.71</span></td><td>6.44<span class="metric-sd"> ± 2.81</span></td></tr>
+            <tr><th scope="row">DriveVLA-W0</th><td>18/18</td><td>72.7<span class="metric-sd"> ± 29.2</span></td><td>4.06<span class="metric-sd"> ± 1.66</span></td><td>2.61<span class="metric-sd"> ± 0.50</span></td><td><strong>7.06</strong><span class="metric-sd"> ± 3.33</span></td><td>41.8<span class="metric-sd"> ± 11.5</span></td><td>7.22<span class="metric-sd"> ± 3.30</span></td></tr>
+            <tr><th scope="row">LeanVLA-Primitive AR</th><td>18/18</td><td><strong>69.1</strong><span class="metric-sd"> ± 26.5</span></td><td><strong>3.61</strong><span class="metric-sd"> ± 1.82</span></td><td>2.44<span class="metric-sd"> ± 0.51</span></td><td>7.15<span class="metric-sd"> ± 4.43</span></td><td>39.6<span class="metric-sd"> ± 10.9</span></td><td>5.94<span class="metric-sd"> ± 2.18</span></td></tr>
+            <tr><th scope="row">LeanVLA-Hybrid</th><td>18/18</td><td>70.3<span class="metric-sd"> ± 27.4</span></td><td>4.22<span class="metric-sd"> ± 2.29</span></td><td>2.61<span class="metric-sd"> ± 0.50</span></td><td><strong>7.06</strong><span class="metric-sd"> ± 4.58</span></td><td>34.07<span class="metric-sd"> ± 12.1</span></td><td><strong>5.67</strong><span class="metric-sd"> ± 2.52</span></td></tr>
+          </tbody>
+          <tbody data-domain="hardware">
+            <tr class="domain-heading"><th colspan="8" scope="rowgroup">Hardware</th></tr>
+            <tr><th scope="row">OpenDriveVLA</th><td>9/18</td><td>487<span class="metric-sd"> ± 126</span></td><td>0.89<span class="metric-sd"> ± 1.02</span></td><td>1.22<span class="metric-sd"> ± 0.94</span></td><td>17.0<span class="metric-sd"> ± 14.2</span></td><td>7.26<span class="metric-sd"> ± 3.19</span></td><td>5.72<span class="metric-sd"> ± 2.02</span></td></tr>
+            <tr><th scope="row">DriveVLA-W0</th><td>18/18</td><td>195<span class="metric-sd"> ± 100</span></td><td>2.22<span class="metric-sd"> ± 1.31</span></td><td>1.33<span class="metric-sd"> ± 0.97</span></td><td>12.1<span class="metric-sd"> ± 9.4</span></td><td><strong>17.7</strong><span class="metric-sd"> ± 7.3</span></td><td>5.89<span class="metric-sd"> ± 2.49</span></td></tr>
+            <tr><th scope="row">LeanVLA-Primitive AR</th><td>18/18</td><td><strong>169</strong><span class="metric-sd"> ± 46</span></td><td><strong>1.39</strong><span class="metric-sd"> ± 1.33</span></td><td><strong>0.89</strong><span class="metric-sd"> ± 1.08</span></td><td><strong>8.85</strong><span class="metric-sd"> ± 5.32</span></td><td>22.0<span class="metric-sd"> ± 8.1</span></td><td>6.39<span class="metric-sd"> ± 2.06</span></td></tr>
+            <tr><th scope="row">LeanVLA-Hybrid</th><td>18/18</td><td>192<span class="metric-sd"> ± 97</span></td><td>1.83<span class="metric-sd"> ± 0.92</span></td><td><strong>0.89</strong><span class="metric-sd"> ± 1.02</span></td><td>12.4<span class="metric-sd"> ± 13.6</span></td><td>20.5<span class="metric-sd"> ± 6.0</span></td><td><strong>5.67</strong><span class="metric-sd"> ± 2.06</span></td></tr>
           </tbody>
         </table>
       </div>
       <div class="content">
-        <p class="evaluation-note">All policies share an NMPC tracking interface and recovery controller. Recovery starts beyond 0.30 m cross-track error and releases control after error stays below 0.05 m for more than one second. Violations during recovery remain in the score. Recovery-assisted completion is not equivalent to unassisted task success.</p>
-        <p>On held-out simulation trajectories, LeanVLA-Hybrid reduces final displacement error from 0.2121 m to 0.1694 m compared with OpenDriveVLA (20.1%). In closed loop, mean simulation recovery duration falls from 31.1 s to 27.1 s (12.9%); improvements do not extend uniformly to every task-compliance metric.</p>
+        <p class="evaluation-note" id="closed-loop-metrics-note">Elapsed time includes recovery and waits at the final predicted waypoint. Recovery is the mean per-rollout percentage of elapsed time under expert control; interventions count transfers from the learned policy to the recovery controller. Traffic violations count individual stop-sign and traffic-light events, so a rollout can incur multiple violations.</p>
+        <p class="evaluation-note">All policies share an NMPC tracking interface and privileged recovery controller. Recovery starts beyond 0.30 m cross-track error or after the policy remains stuck for more than 60 s, and releases control after cross-track error stays below 0.05 m for more than one second. Violations during recovery remain in the score. Recovery-assisted route completion is not equivalent to unassisted task success.</p>
+        <p>Both LeanVLA variants complete all 18 recovery-assisted hardware rollouts, compared with 9/18 for OpenDriveVLA. OpenDriveVLA’s incomplete routes encounter fewer traffic elements, limiting direct comparison of violation counts. Its recovery fraction is also affected by time spent waiting at the final predicted waypoint.</p>
+        <p>Primitive-only execution has shorter mean hardware rollouts (169 versus 192 s) and less off-road time (8.85 versus 12.4 s), while the hybrid records fewer interventions on average (5.67 versus 6.39). The hybrid has the lowest mean intervention count in both domains, but its advantages do not extend uniformly to traffic and task compliance.</p>
       </div>
     </div>
   </section>
@@ -161,36 +173,36 @@
     <div class="container is-max-desktop">
       <h2 class="title is-3 has-text-centered">Method</h2>
       <figure class="method-figure">
-        <a href="assets/leanvla-architecture.png?v=20261125-leanvla" target="_blank" rel="noopener" aria-label="View full-resolution LeanVLA architecture">
-          <img src="assets/leanvla-architecture.png?v=20261125-leanvla" width="1739" height="904" alt="LeanVLA architecture: multi-view perception, primitive autoregression, residual flow refinement, and NMPC vehicle control, with autoregressive, consistency, and flow-matching training objectives." loading="lazy">
+        <a href="assets/leanvla-architecture.png?v=20261212-paper" target="_blank" rel="noopener" aria-label="View full-resolution LeanVLA architecture">
+          <img src="assets/leanvla-architecture.png?v=20261212-paper" width="2031" height="703" alt="LeanVLA architecture: four-camera perception feeds a six-token autoregressive primitive planner. The decoded primitive trajectory and residual flow conditioned on post-primitive language states combine into a dense trajectory, sampled into six NMPC waypoints." loading="lazy">
         </a>
         <figcaption class="figure-caption">The model predicts six motion primitives, refines the decoded trajectory using post-token language states, and samples waypoints for NMPC tracking. Snowflakes mark fixed components; flames mark jointly optimized components.</figcaption>
       </figure>
       <div class="content">
         <ul class="method-highlights">
           <li><strong>Four-camera, platform-scaled perception.</strong> The pretrained ResNet-101 image backbone remains frozen. Scene and BEV map tokens are inferred from camera observations and projected into the language backbone, using a 200 × 200 BEV grid spanning ±5 m around the vehicle.</li>
-          <li><strong>Compact motion planning.</strong> The Qwen2.5-0.5B backbone autoregressively predicts six 0.5-second motion primitives from a fixed 512-entry vocabulary. Their composition yields 30 future poses over a three-second horizon.</li>
+          <li><strong>Compact motion planning.</strong> The Qwen2.5-0.5B backbone autoregressively predicts six 0.5-second motion primitives from a fixed 512-entry vocabulary clustered from training trajectories only. Their composition yields 30 future poses over a three-second horizon.</li>
           <li><strong>Continuous residual refinement.</strong> A four-block transformer conditions on six final-layer hidden states after the language backbone consumes the primitive tokens and integrates a residual flow in four Euler steps. The residual continuously refines the selected primitive trajectory.</li>
-          <li><strong>Consistency-guided training and deployment.</strong> Autoregressive supervision, primitive consistency, and residual flow matching are optimized jointly. Consistency supervision encourages the refined segments to preserve the selected motion primitives. The refined trajectory is sampled into six waypoints for an NMPC controller.</li>
+          <li><strong>Consistency-guided training and deployment.</strong> Autoregressive supervision, primitive consistency, and residual flow matching are optimized jointly. A vehicle-footprint-based consistency objective encourages refined segments to remain geometrically consistent with their target motion primitives during training. The refined trajectory is sampled into six waypoints for an NMPC controller.</li>
         </ul>
         <p>Policy prediction runs asynchronously from vehicle control. If the vehicle reaches the final predicted waypoint before the next prediction is available, it remains stopped there until a new trajectory arrives.</p>
       </div>
       <h3 class="title is-4" id="onboard-profile">Onboard computation</h3>
-      <p class="table-intro">LeanVLA-Hybrid reduces end-to-end inference latency from 11.46 s to 4.22 s on the onboard AGX Orin, a 2.71× speedup over OpenDriveVLA. The primitive-only configuration reaches 3.83 s, approximately a 3.0× speedup.</p>
+      <p class="table-intro">LeanVLA-Hybrid reduces mean end-to-end inference latency from 6.83 to 2.60 s on the onboard AGX Orin, a 2.63× speedup over OpenDriveVLA. The primitive-only configuration reaches 2.45 s, a 2.79× speedup. Residual refinement adds approximately 0.14 s (5.8%) to mean end-to-end latency.</p>
       <div class="table-container" tabindex="0" role="region" aria-label="Onboard AGX Orin component profiling">
         <table class="table is-fullwidth paper-table">
           <caption>Component-level profiling on the onboard AGX Orin. Latencies are in milliseconds; memory is peak CUDA-allocated memory.</caption>
           <thead><tr><th scope="col">Variant</th><th scope="col">Context (ms)</th><th scope="col">Prediction (ms)</th><th scope="col">End-to-end (ms)</th><th scope="col">Memory (GiB)</th></tr></thead>
           <tbody>
-            <tr><th scope="row">OpenDriveVLA (four-camera reference)</th><td>3028.83</td><td>8429.68</td><td>11458.51</td><td>2.29</td></tr>
-            <tr><th scope="row">DriveVLA-W0</th><td>3250.79</td><td>1734.54</td><td>4985.33</td><td>18.74</td></tr>
-            <tr><th scope="row">LeanVLA + Primitive AR</th><td>3218.04</td><td>611.23</td><td>3829.28</td><td>3.77</td></tr>
-            <tr><th scope="row">LeanVLA + Hybrid</th><td>3279.11</td><td>945.24</td><td>4224.35</td><td>4.11</td></tr>
+            <tr><th scope="row">OpenDriveVLA (four-camera reference)</th><td>2414.18</td><td>4417.43</td><td>6831.61</td><td>2.23</td></tr>
+            <tr><th scope="row">DriveVLA-W0</th><td>2690.32</td><td>830.83</td><td>3521.15</td><td>18.62</td></tr>
+            <tr><th scope="row">LeanVLA-Primitive AR</th><td>2107.68</td><td>344.83</td><td>2452.51</td><td>2.69</td></tr>
+            <tr><th scope="row">LeanVLA-Hybrid</th><td>2114.98</td><td>480.92</td><td>2595.90</td><td>2.71</td></tr>
           </tbody>
         </table>
       </div>
       <div class="content">
-        <p>After initialization and warmup, end-to-end latency is measured from a prepared observation to a usable trajectory, including preprocessing, context construction, trajectory generation, and output conversion. Sensor acquisition and controller execution are outside this timing boundary. Prediction remains a multi-second operation, and peak allocated memory is higher than the OpenDriveVLA reference.</p>
+        <p>After initialization and warmup, end-to-end latency is measured from a prepared observation to a usable trajectory, including preprocessing, context construction, trajectory generation, and output conversion. Sensor acquisition and controller execution are outside this timing boundary. Context construction accounts for 85.9% of primitive-only latency and 81.5% of hybrid latency. Mean latency is below the three-second prediction horizon for both variants, but this does not establish uninterrupted trajectory updates. Peak allocated memory remains higher than the OpenDriveVLA reference.</p>
       </div>
     </div>
   </section>

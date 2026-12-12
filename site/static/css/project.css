@@ -61,3 +61,14 @@ figure img { display: block; width: 100%; height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .resource-tooltip, .resource-unavailable[aria-disabled="true"] { transition: none; }
 }
+
+/* Mean and sample SD stay together while wide result tables remain scrollable. */
+.benchmark-table td { white-space: nowrap; }
+.benchmark-table .metric-sd { color: #595959; }
+.benchmark-table .domain-heading th {
+  font-weight: 600; background: #edf1f4; border-top: 2px solid #bac4ce;
+}
+.table-scroll-hint { display: none; font-size: 0.8125rem; color: #595959; margin-bottom: 0.75rem; }
+@media (max-width: 768px) {
+  .table-scroll-hint { display: block; }
+}
